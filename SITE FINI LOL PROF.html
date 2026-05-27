@@ -1,0 +1,185 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoL Champions</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      background: #081028;
+      color: #fff;
+    }
+    header {
+      padding: 15px;
+      background: #0008;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .ctrl {
+      display: flex;
+      gap: 6px;
+    }
+    input, select {
+      padding: 6px;
+      border-radius: 6px;
+      border: 0;
+    }
+    .grid {
+      padding: 15px;
+      display: grid;
+      gap: 15px;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    }
+    .card {
+      background: #0e2240;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .card:hover {
+      transform: scale(1.04);
+    }
+    .card img {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+    }
+    .meta {
+      padding: 8px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: #000c;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
+    }
+    .modal {
+      background: #0e2240;
+      padding: 15px;
+      border-radius: 8px;
+      max-width: 500px;
+    }
+    .modal img {
+      width: 100%;
+      border-radius: 6px;
+    }
+    button {
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #e94560;
+      color: #fff;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>LoL Champions</h1>
+  <div class="ctrl">
+    <input id="s" placeholder="Search">
+    <select id="f">
+      <option value="all">All</option>
+      <option>Fighter</option>
+      <option>Mage</option>
+      <option>Assassin</option>
+      <option>Marksman</option>
+      <option>Support</option>
+      <option>Tank</option>
+    </select>
+  </div>
+</header>
+
+<div id="g" class="grid"></div>
+
+<div id="mBg" class="modal-bg">
+  <div id="m" class="modal"></div>
+</div>
+
+<script>
+  const g = document.getElementById("g"),
+        s = document.getElementById("s"),
+        f = document.getElementById("f"),
+        mBg = document.getElementById("mBg"),
+        m = document.getElementById("m");
+
+  let C = [];
+
+  async function load() {
+    const v = await (await fetch("https://ddragon.leagueoflegends.com/api/versions.json")).json();
+    const ver = v[0];
+    const data = await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${ver}/data/en_US/champion.json`)).json();
+
+    C = Object.values(data.data).map(c => ({
+      n: c.name,
+      t: c.title,
+      r: c.tags,
+      k: c.id,
+      sp: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${c.id}_0.jpg`
+    }));
+
+    render(C);
+  }
+
+  function render(L) {
+    g.innerHTML = "";
+    L.forEach(c => {
+      const d = document.createElement("div");
+      d.className = "card";
+      d.innerHTML = `
+        <img src="${c.sp}">
+        <div class='meta'>
+          <span>${c.n}</span>
+          <span>${c.r[0] || ''}</span>
+        </div>`;
+      d.onclick = () => open(c);
+      g.appendChild(d);
+    });
+  }
+
+  function open(c) {
+    m.innerHTML = `
+      <h3>${c.n} - ${c.t}</h3>
+      <img src='${c.sp}'>
+      <button onclick='closeM()'>Close</button>`;
+    mBg.style.display = "flex";
+  }
+
+  function closeM() {
+    mBg.style.display = "none";
+  }
+
+  function filt() {
+    const q = s.value.toLowerCase();
+    const R = f.value;
+    render(C.filter(c => (
+      c.n.toLowerCase().includes(q) ||
+      c.t.toLowerCase().includes(q)
+    ) && (R === 'all' || c.r.includes(R))));
+  }
+
+  s.oninput = filt;
+  f.onchange = filt;
+
+  load();
+</script>
+
+</body>
+</html>
